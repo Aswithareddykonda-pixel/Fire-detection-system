@@ -1,0 +1,1 @@
+The system analyzes a video/webcam feed and detects possible fire regions using HSV color segmentation and contour analysis. When fire-like pixels are detected above a configurable threshold, it displays "FIRE DETECTED" and activates an alarm indicator.

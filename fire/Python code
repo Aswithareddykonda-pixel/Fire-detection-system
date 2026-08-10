@@ -1,0 +1,165 @@
+import cv2
+import numpy as np
+
+
+def detect_fire(frame):
+    """
+    Detect possible fire regions using HSV color segmentation.
+    Returns:
+        processed_frame
+        fire_detected
+        fire_percentage
+    """
+
+    hsv = cv2.cvtColor(frame, cv2.COLOR_BGR2HSV)
+
+    # HSV ranges for fire-like colors
+    lower_fire = np.array([0, 100, 100])
+    upper_fire = np.array([40, 255, 255])
+
+    mask = cv2.inRange(hsv, lower_fire, upper_fire)
+
+    # Remove small noise
+    kernel = np.ones((5, 5), np.uint8)
+
+    mask = cv2.morphologyEx(
+        mask,
+        cv2.MORPH_OPEN,
+        kernel
+    )
+
+    mask = cv2.morphologyEx(
+        mask,
+        cv2.MORPH_CLOSE,
+        kernel
+    )
+
+    # Calculate percentage of fire-like pixels
+    fire_pixels = cv2.countNonZero(mask)
+    total_pixels = frame.shape[0] * frame.shape[1]
+
+    fire_percentage = (fire_pixels / total_pixels) * 100
+
+    # Find contours
+    contours, _ = cv2.findContours(
+        mask,
+        cv2.RETR_EXTERNAL,
+        cv2.CHAIN_APPROX_SIMPLE
+    )
+
+    processed_frame = frame.copy()
+
+    significant_fire = False
+
+    for contour in contours:
+
+        area = cv2.contourArea(contour)
+
+        if area > 500:
+
+            significant_fire = True
+
+            x, y, w, h = cv2.boundingRect(contour)
+
+            cv2.rectangle(
+                processed_frame,
+                (x, y),
+                (x + w, y + h),
+                (0, 0, 255),
+                2
+            )
+
+            cv2.putText(
+                processed_frame,
+                "Possible Fire",
+                (x, y - 10),
+                cv2.FONT_HERSHEY_SIMPLEX,
+                0.7,
+                (0, 0, 255),
+                2
+            )
+
+    # Final detection decision
+    fire_detected = (
+        significant_fire and fire_percentage > 1.0
+    )
+
+    if fire_detected:
+
+        cv2.putText(
+            processed_frame,
+            "!!! FIRE DETECTED !!!",
+            (30, 50),
+            cv2.FONT_HERSHEY_SIMPLEX,
+            1.2,
+            (0, 0, 255),
+            3
+        )
+
+        # Console alert
+        print("🔥 ALERT: FIRE DETECTED!")
+
+    else:
+
+        cv2.putText(
+            processed_frame,
+            "No Fire Detected",
+            (30, 50),
+            cv2.FONT_HERSHEY_SIMPLEX,
+            1.0,
+            (0, 255, 0),
+            2
+        )
+
+    cv2.putText(
+        processed_frame,
+        f"Fire Area: {fire_percentage:.2f}%",
+        (30, 90),
+        cv2.FONT_HERSHEY_SIMPLEX,
+        0.7,
+        (255, 255, 255),
+        2
+    )
+
+    return processed_frame, fire_detected, fire_percentage
+
+
+def main():
+
+    # 0 = default webcam
+    cap = cv2.VideoCapture(0)
+
+    if not cap.isOpened():
+
+        print("Error: Could not open camera.")
+        return
+
+    print("Fire Detection System Started")
+    print("Press Q to quit.")
+
+    while True:
+
+        ret, frame = cap.read()
+
+        if not ret:
+            print("Unable to read camera frame.")
+            break
+
+        processed_frame, fire_detected, percentage = detect_fire(frame)
+
+        cv2.imshow(
+            "Fire Detection System",
+            processed_frame
+        )
+
+        key = cv2.waitKey(1) & 0xFF
+
+        if key == ord("q"):
+            break
+
+    cap.release()
+    cv2.destroyAllWindows()
+
+
+if __name__ == "__main__":
+    main()

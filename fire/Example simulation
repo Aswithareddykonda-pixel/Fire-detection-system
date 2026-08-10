@@ -1,0 +1,40 @@
+Input
+
+A video/image containing flames.
+
+Processing
+Input Image
+     ↓
+Resize / Preprocessing
+     ↓
+BGR → HSV Conversion
+     ↓
+Fire Color Segmentation
+     ↓
+Noise Removal
+     ↓
+Contour Detection
+     ↓
+Fire Area Calculation
+     ↓
+Threshold Comparison
+     ↓
+Fire / No Fire
+Example output
+========== RESULT ==========
+
+🔥 FIRE DETECTED
+
+Fire-like pixel percentage: 7.84%
+
+============================
+
+For a normal image:
+
+========== RESULT ==========
+
+✅ NO FIRE DETECTED
+
+Fire-like pixel percentage: 0.21%
+
+============================
